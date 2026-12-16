@@ -1,0 +1,79 @@
+"""Prueba de la vista previa de limpieza y del CSV descargado."""
+import csv
+import io
+import os
+from contextlib import contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+
+@contextmanager
+def serve():
+    root = Path(__file__).resolve().parents[1]
+    handler = partial(SimpleHTTPRequestHandler, directory=str(root))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+with serve() as url, sync_playwright() as playwright:
+    browser = playwright.chromium.launch(
+        executable_path=os.environ.get("CHROMIUM_PATH"), args=["--no-sandbox"]
+    )
+    page = browser.new_page(viewport={"width": 390, "height": 844})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    page.get_by_role("button", name="Cargar ejemplo ficticio").press("Enter")
+    removals = page.locator("#removal-list li")
+    expect(page.locator("#count")).to_contain_text("4 de 5")
+    expect(removals).to_have_count(1)
+    expect(removals.first).to_contain_text("Fila de datos 5")
+    expect(removals.first).to_contain_text("línea 7")
+    expect(removals.first).to_contain_text("Ancho incorrecto")
+
+    page.get_by_label("Quitar duplicados exactos").press("Space")
+    page.get_by_label("Quitar filas con celdas vacías").press("Space")
+    expect(page.get_by_label("Quitar filas con celdas vacías")).to_be_focused()
+    expect(page.locator("#count")).to_contain_text("2 de 5")
+    expect(removals).to_have_count(3)
+    expect(page.locator("#table tbody tr")).to_have_count(5)
+    with page.expect_download() as event:
+        page.get_by_role("button", name="Descargar copia CSV").press("Enter")
+    download = event.value
+    assert download.suggested_filename == "datos-a-punto-copia.csv"
+    rows = list(csv.reader(io.StringIO(download.path().read_text()), delimiter=";"))
+    assert rows == [
+        ["pedido", "producto", "cantidad"],
+        ["P-101", "Jabón, limón", "3"],
+        ["P-103", "Taza\nAzul", "2"],
+    ], rows
+
+    raw = ("id,valor\n" + "".join(f"{i},\n" for i in range(1, 26))).encode()
+    page.locator("#file").set_input_files(
+        {"name": "solo-incompletas.csv", "mimeType": "text/csv", "buffer": raw}
+    )
+    expect(page.locator("#count")).to_contain_text("0 de 25")
+    expect(removals).to_have_count(20)
+    expect(page.locator("#removal-summary")).to_contain_text("25")
+    expect(page.get_by_role("button", name="Descargar copia CSV")).to_be_disabled()
+    page.get_by_label("Quitar filas con celdas vacías").press("Space")
+    expect(page.locator("#count")).to_contain_text("25 de 25")
+    expect(removals).to_have_count(0)
+    expect(page.locator("#removal-empty")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    page.set_viewport_size({"width": 1280, "height": 900})
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    assert not errors, errors
+    browser.close()
+    print("Datos a Punto: vista y descarga coinciden; teclado, líneas y límites verificados")

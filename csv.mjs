@@ -29,8 +29,26 @@ export function profileCSV(text,delimiter){
  const details=rows.map(({cells,line})=>{const wrong=cells.length!==headers.length,incomplete=headers.some((_,i)=>!(cells[i]??'').trim()),key=JSON.stringify(cells),duplicate=seen.has(key);seen.add(key);missing+=Number(incomplete);duplicates+=Number(duplicate);shape+=Number(wrong);return {cells,line,wrong,incomplete,duplicate};});
  return {headers,details,missing,duplicates,shape};
 }
-export function cleanRows(report,{dropDuplicates=false,dropMissing=false}={}){
- const seen=new Set();return report.details.filter(r=>{if(r.wrong||(dropMissing&&r.incomplete))return false;const key=JSON.stringify(r.cells);if(dropDuplicates&&seen.has(key))return false;seen.add(key);return true;}).map(r=>r.cells);
+export const removalPreviewLimit=20;
+function removalReasons(row,{dropDuplicates=false,dropMissing=false}={}){
+ const reasons=[];
+ if(row.wrong)reasons.push('Ancho incorrecto');
+ if(dropMissing&&row.incomplete)reasons.push('Incompleta');
+ if(dropDuplicates&&!row.wrong&&row.duplicate)reasons.push('Duplicada');
+ return reasons;
+}
+export function cleaningPreview(report,options={}){
+ const rows=[]; let removed=0;
+ report.details.forEach((row,index)=>{
+  const reasons=removalReasons(row,options);
+  if(!reasons.length)return;
+  removed++;
+  if(rows.length<removalPreviewLimit)rows.push({position:index+1,line:row.line,reasons});
+ });
+ return {included:report.details.length-removed,removed,rows};
+}
+export function cleanRows(report,options={}){
+ return report.details.filter(row=>!removalReasons(row,options).length).map(row=>row.cells);
 }
 function safeCell(s){return /^[\u0000-\u0020]*[=+@-]/.test(s)||/^[\t\r\n]/.test(s)?"'"+s:s;}
 export function toCSV(rows,delimiter,protect=true){
