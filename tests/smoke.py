@@ -71,6 +71,23 @@ with serve() as url, sync_playwright() as playwright:
     expect(page.locator("#count")).to_contain_text("25 de 25")
     expect(removals).to_have_count(0)
     expect(page.locator("#removal-empty")).to_be_visible()
+    raw = b'@id, nombre \n1,"  =1  "\n2,Valido\n3,=2,extra\n'
+    page.locator("#file").set_input_files(
+        {"name": "antes-y-despues.csv", "mimeType": "text/csv", "buffer": raw}
+    )
+    trim = page.get_by_label("Recortar espacios exteriores de los valores")
+    trim.press("Space")
+    expect(trim).to_be_focused()
+    changes = page.locator("#change-list li")
+    expect(changes).to_have_count(2)
+    expect(changes.nth(1)).to_contain_text("Espacios exteriores y Protección de fórmula")
+    expect(changes.nth(1)).to_contain_text("··=1··")
+    with page.expect_download() as event:
+        page.get_by_role("button", name="Descargar copia CSV").press("Enter")
+    cleaned = list(csv.reader(io.StringIO(event.value.path().read_text())))
+    assert cleaned == [["'@id", " nombre "], ["1", "'=1"], ["2", "Valido"]]
+    trim.press("Space")
+    expect(changes.nth(1)).not_to_contain_text("Espacios exteriores")
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.set_viewport_size({"width": 1280, "height": 900})
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
