@@ -51,7 +51,37 @@ export function cleanRows(report,options={}){
  return report.details.filter(row=>!removalReasons(row,options).length).map(row=>row.cells);
 }
 function safeCell(s){return /^[\u0000-\u0020]*[=+@-]/.test(s)||/^[\t\r\n]/.test(s)?"'"+s:s;}
-export function toCSV(rows,delimiter,protect=true){
+export const cellPreviewLimit=20;
+function exportCell(value,trim,protect=true){
+ const clean=trim?value.trim():value;
+ const final=protect?safeCell(clean):clean;
+ return {final,trimmed:clean!==value,protected:final!==clean};
+}
+export function cellChangesPreview(report,options={}){
+ let count=0;const entries=[];
+ function inspect(cells,position,line,trim){
+  cells.forEach((before,index)=>{
+   const {final,trimmed,protected:escaped}=exportCell(before,trim);
+   if(final===before)return;
+   count++;
+   if(entries.length<cellPreviewLimit)entries.push({
+    position,line,column:index+1,header:report.headers[index],before,after:final,
+    reasons:[trimmed&&'Espacios exteriores',escaped&&'Protección de fórmula'].filter(Boolean)
+   });
+  });
+ }
+ inspect(report.headers,0,1,false);
+ report.details.forEach((row,index)=>{
+  if(!removalReasons(row,options).length)inspect(row.cells,index+1,row.line,options.trimValues===true);
+ });
+ return {count,entries};
+}
+export function exportCleanCSV(report,delimiter,options={}){
+ const rows=cleanRows(report,options);
+ if(!rows.length)return '';
+ return toCSV([report.headers,...rows],delimiter,true,options.trimValues===true);
+}
+export function toCSV(rows,delimiter,protect=true,trimValues=false){
  if(!delimiters.includes(delimiter))throw Error('Separador no válido.');
- return rows.map(row=>row.map(x=>{const cell=protect?safeCell(String(x)):String(x);return '"'+cell.replaceAll('"','""')+'"';}).join(delimiter)).join('\r\n')+'\r\n';
+ return rows.map((row,index)=>row.map(x=>{const {final:cell}=exportCell(String(x),trimValues&&index>0,protect);return '"'+cell.replaceAll('"','""')+'"';}).join(delimiter)).join('\r\n')+'\r\n';
 }

@@ -6,3 +6,5 @@ Ejecuta `python3 -m http.server 8000 --bind 127.0.0.1` y abre `http://127.0.0.1:
 Antes de descargar, **Filas que no se exportarán** muestra el motivo de cada exclusión, el número de fila de datos (sin encabezado) y la línea original. Las opciones actualizan la vista sin modificar tu CSV. Se listan hasta 20 exclusiones y siempre se indica el total. Las filas con ancho incorrecto se excluyen incluso con las opciones desactivadas.
 
 Prueba en navegador: `python tests/smoke.py` con Playwright y Chromium instalado (o especificado en `CHROMIUM_PATH`).
+
+**Antes y después:** en la salida, puedes recortar los espacios exteriores de los valores sin modificar el archivo original. La vista cuenta las celdas que realmente cambian, muestra hasta 20 ejemplos con su ubicación y explica si la causa fue el recorte o la protección de fórmulas. Los encabezados no se recortan. Los filtros de filas se aplican antes del recorte.
