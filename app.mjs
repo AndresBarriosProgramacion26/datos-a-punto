@@ -1,10 +1,19 @@
-import {detectDelimiter,profileCSV,cleanRows,toCSV} from './csv.mjs';
+import {detectDelimiter,profileCSV,cleanRows,cleaningPreview,toCSV} from './csv.mjs';
 const e=id=>document.getElementById(id);
 const fake='pedido;producto;cantidad\r\nP-101;"Jabón, limón";3\r\nP-102;Vela;\r\nP-101;"Jabón, limón";3\r\nP-103;"Taza\nAzul";2\r\nP-104;Libreta;5;Extra\r\n';
 let raw='',name='',report=null,separator=',',revision=0;
 function make(tag,value){const el=document.createElement(tag);if(value!==undefined)el.textContent=value;return el;}
 function opts(){return{dropDuplicates:e('dupes').checked,dropMissing:e('missing').checked};}
-function update(){if(!report)return;const n=cleanRows(report,opts()).length;e('count').textContent=`La copia incluirá ${n} de ${report.details.length} filas.`;e('download').disabled=n===0;}
+function update(){
+ if(!report)return;
+ const {included,removed,rows}=cleaningPreview(report,opts());
+ e('count').textContent=`La copia incluirá ${included} de ${report.details.length} filas.`;
+ e('download').disabled=included===0;
+ e('removal-summary').textContent=`Filas excluidas: ${removed}. ${removed?`Se muestran ${rows.length} de ${removed}.`:''}`.trim();
+ e('removal-empty').hidden=removed>0;
+ e('removal-list').hidden=!removed;
+ e('removal-list').replaceChildren(...rows.map(row=>make('li',`Fila de datos ${row.position} · línea ${row.line}: ${row.reasons.join(' y ')}`)));
+}
 function clear(){report=null;e('report').hidden=e('output').hidden=true;e('error').hidden=true;}
 function fail(message){clear();e('error').textContent=message;e('error').hidden=false;e('status').textContent='No se pudo analizar la tabla.';}
 function render(){
