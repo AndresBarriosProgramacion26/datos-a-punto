@@ -1,4 +1,4 @@
-import {detectDelimiter,profileCSV,cleaningPreview,cellChangesPreview,exportCleanCSV} from './csv.mjs';
+import {detectDelimiter,profileCSV,cleaningPreview,cellChangesPreview,exportCleanCSV,columnProfile} from './csv.mjs';
 const e=id=>document.getElementById(id);
 const fake='pedido;producto;cantidad\r\nP-101;"Jabón, limón";3\r\nP-102;Vela;\r\nP-101;"Jabón, limón";3\r\nP-103;"Taza\nAzul";2\r\nP-104;Libreta;5;Extra\r\n';
 let raw='',name='',report=null,separator=',',revision=0;
@@ -30,6 +30,19 @@ function update(){
   return li;
  }));
 }
+function renderColumn(){
+ const input=e('column-number'),index=input.valueAsNumber-1;
+ const profile=report&&columnProfile(report,index);
+ e('column-profile').hidden=!profile;
+ if(!profile){e('column-result').textContent='Escribe un número de columna dentro del rango.';return;}
+ const rawHeader=report.headers[index],header=rawHeader.trim()||'Sin encabezado';
+ e('column-result').textContent=`Columna ${index+1}: ${header.slice(0,100)}${header.length>100?'…':''}. ${profile.rows} filas de ancho correcto.`;
+ const metrics=[
+  ['Con valor',profile.present],['Vacías',profile.empty],['Distintos literales',profile.capped?'Más de '+profile.distinct:profile.distinct],
+  ['Formato numérico simple',profile.numeric],['Otros formatos',profile.other],['Enteros con ceros a la izquierda',profile.leadingZero],
+ ];
+ e('column-profile').replaceChildren(...metrics.map(([label,value])=>{const card=make('div');card.append(make('dt',label),make('dd',value));return card;}));
+}
 function clear(){report=null;e('report').hidden=e('output').hidden=true;e('error').hidden=true;}
 function fail(message){clear();e('error').textContent=message;e('error').hidden=false;e('status').textContent='No se pudo analizar la tabla.';}
 function render(){
@@ -42,11 +55,13 @@ function render(){
  e('preview-note').textContent=details.length?`Se muestran ${samples.length} de ${details.length} filas y ${cols.length} de ${headers.length} columnas.`:'El archivo tiene encabezados, pero no filas de datos.';
  for(const h of ['Línea','Estado',...cols.map((x,i)=>x||`Columna ${i+1}`)]){const th=make('th',h);th.scope='col';tr.append(th);}table.tHead.replaceChildren(tr);
  table.tBodies[0].replaceChildren(...samples.map(r=>{const row=make('tr'),flags=[r.wrong&&'Ancho incorrecto',r.incomplete&&'Incompleta',r.duplicate&&'Duplicada'].filter(Boolean);for(const cell of [r.line,flags.join(', ')||'Sin incidencias',...cols.map((_,i)=>r.cells[i]??'')])row.append(make('td',cell));return row;}));
- e('report').hidden=e('output').hidden=false;update();
+ e('column-number').value='1';e('column-number').max=String(headers.length);e('column-range').textContent=`Elige entre 1 y ${headers.length}. Filas excluidas por ancho incorrecto: ${shape}.`;
+ e('report').hidden=e('output').hidden=false;renderColumn();update();
 }
 e('sample').addEventListener('click',()=>{revision++;e('file').value='';e('delimiter').value='auto';raw=fake;name='Ejemplo ficticio';render();});
 e('file').addEventListener('change',async()=>{const f=e('file').files[0];if(!f)return;const run=++revision;clear();raw='';name='';if(f.size>5*1024*1024){fail('El límite es 5 MiB. Prueba con un extracto.');return;}e('status').textContent='Leyendo el archivo…';
  try{const text=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());if(run!==revision)return;raw=text;name=f.name;render();}catch{if(run===revision)fail('No se pudo leer el archivo como UTF-8.');}
 });
+e('column-form').addEventListener('submit',event=>{event.preventDefault();renderColumn();});
 e('delimiter').addEventListener('change',render);for(const id of ['dupes','missing','trim-values'])e(id).addEventListener('change',update);
 e('download').addEventListener('click',()=>{if(!report)return;const csv=exportCleanCSV(report,separator,opts());if(!csv)return;const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=make('a');a.href=url;a.download='datos-a-punto-copia.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);});
