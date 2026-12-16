@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {parseCSV,detectDelimiter,profileCSV,cleanRows,toCSV} from './csv.mjs';
+test('BOM, CRLF, comillas y salto en campo',()=>{const s='\uFEFFid;nombre\r\n1;"A; ""B""\nC"\r\n';assert.equal(detectDelimiter(s),';');assert.deepEqual(parseCSV(s,';')[1],{line:2,cells:['1','A; "B"\nC']});});
+test('tabulación y campo vacío final',()=>{const s='a\tb\n1\t';assert.equal(detectDelimiter(s),'\t');assert.deepEqual(parseCSV(s,'\t')[1].cells,['1','']);});
+test('rechaza las comillas mal formadas',()=>{assert.throws(()=>parseCSV('a,b\n1,"b',','),/sin cerrar/);assert.throws(()=>parseCSV('a,b\n1,"b"extra',','),/después/);});
+test('limpia sólo lo seleccionado, sin exportar ancho incorrecto',()=>{const r=profileCSV('id,p\n1,A\n1,A\n2,\n3,B,x',',');assert.deepEqual([r.missing,r.duplicates,r.shape],[1,1,1]);assert.equal(cleanRows(r).length,3);assert.deepEqual(cleanRows(r,{dropMissing:true,dropDuplicates:true}),[['1','A']]);});
+test('escapa comillas y protege frente a fórmulas',()=>{const rows=[['a;','azúl'],['=1+1','  @SUM(A1)']];assert.deepEqual(parseCSV(toCSV(rows,';',false),';').map(r=>r.cells),rows);assert.deepEqual(parseCSV(toCSV(rows,';'),';')[1].cells,["'=1+1","'  @SUM(A1)"]);});
