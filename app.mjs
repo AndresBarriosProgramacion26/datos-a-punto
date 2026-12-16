@@ -1,18 +1,34 @@
-import {detectDelimiter,profileCSV,cleanRows,cleaningPreview,toCSV} from './csv.mjs';
+import {detectDelimiter,profileCSV,cleaningPreview,cellChangesPreview,exportCleanCSV} from './csv.mjs';
 const e=id=>document.getElementById(id);
 const fake='pedido;producto;cantidad\r\nP-101;"Jabón, limón";3\r\nP-102;Vela;\r\nP-101;"Jabón, limón";3\r\nP-103;"Taza\nAzul";2\r\nP-104;Libreta;5;Extra\r\n';
 let raw='',name='',report=null,separator=',',revision=0;
 function make(tag,value){const el=document.createElement(tag);if(value!==undefined)el.textContent=value;return el;}
-function opts(){return{dropDuplicates:e('dupes').checked,dropMissing:e('missing').checked};}
+function opts(){return{dropDuplicates:e('dupes').checked,dropMissing:e('missing').checked,trimValues:e('trim-values').checked};}
+function visibleValue(value){
+ const sample=Array.from(value.slice(0,121)).slice(0,120).join('');
+ const literal=JSON.stringify(sample).replace(/ /g,'\\u00a0').replace(/ /g,'·');
+ return sample.length===value.length?literal:literal+'…';
+}
 function update(){
  if(!report)return;
- const {included,removed,rows}=cleaningPreview(report,opts());
+ const options=opts(),{included,removed,rows}=cleaningPreview(report,options);
  e('count').textContent=`La copia incluirá ${included} de ${report.details.length} filas.`;
  e('download').disabled=included===0;
  e('removal-summary').textContent=`Filas excluidas: ${removed}. ${removed?`Se muestran ${rows.length} de ${removed}.`:''}`.trim();
  e('removal-empty').hidden=removed>0;
  e('removal-list').hidden=!removed;
  e('removal-list').replaceChildren(...rows.map(row=>make('li',`Fila de datos ${row.position} · línea ${row.line}: ${row.reasons.join(' y ')}`)));
+ const changes=included?cellChangesPreview(report,options):{count:0,entries:[]};
+ e('change-summary').textContent=included?`Celdas modificadas: ${changes.count}.${changes.count?' Se muestran '+changes.entries.length+' de '+changes.count+'.':''}`:'Sin filas de datos para exportar.';
+ e('change-list').hidden=!changes.count;
+ e('change-list').replaceChildren(...changes.entries.map(row=>{
+  const li=make('li'),where=row.position?`Fila de datos ${row.position} · línea ${row.line}`:'Encabezado';
+  li.append(make('strong',`${where} · columna ${row.column}`),make('p',row.reasons.join(' y ')));
+  for(const [label,value] of [['Antes',row.before],['Después',row.after]]){
+   const p=make('p');p.append(make('b',label+': '),make('code',visibleValue(value)));li.append(p);
+  }
+  return li;
+ }));
 }
 function clear(){report=null;e('report').hidden=e('output').hidden=true;e('error').hidden=true;}
 function fail(message){clear();e('error').textContent=message;e('error').hidden=false;e('status').textContent='No se pudo analizar la tabla.';}
@@ -32,5 +48,5 @@ e('sample').addEventListener('click',()=>{revision++;e('file').value='';e('delim
 e('file').addEventListener('change',async()=>{const f=e('file').files[0];if(!f)return;const run=++revision;clear();raw='';name='';if(f.size>5*1024*1024){fail('El límite es 5 MiB. Prueba con un extracto.');return;}e('status').textContent='Leyendo el archivo…';
  try{const text=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());if(run!==revision)return;raw=text;name=f.name;render();}catch{if(run===revision)fail('No se pudo leer el archivo como UTF-8.');}
 });
-e('delimiter').addEventListener('change',render);for(const id of ['dupes','missing'])e(id).addEventListener('change',update);
-e('download').addEventListener('click',()=>{if(!report)return;const rows=cleanRows(report,opts());if(!rows.length)return;const url=URL.createObjectURL(new Blob([toCSV([report.headers,...rows],separator)],{type:'text/csv;charset=utf-8'}));const a=make('a');a.href=url;a.download='datos-a-punto-copia.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);});
+e('delimiter').addEventListener('change',render);for(const id of ['dupes','missing','trim-values'])e(id).addEventListener('change',update);
+e('download').addEventListener('click',()=>{if(!report)return;const csv=exportCleanCSV(report,separator,opts());if(!csv)return;const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=make('a');a.href=url;a.download='datos-a-punto-copia.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);});
