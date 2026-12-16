@@ -85,3 +85,22 @@ export function toCSV(rows,delimiter,protect=true,trimValues=false){
  if(!delimiters.includes(delimiter))throw Error('Separador no válido.');
  return rows.map((row,index)=>row.map(x=>{const {final:cell}=exportCell(String(x),trimValues&&index>0,protect);return '"'+cell.replaceAll('"','""')+'"';}).join(delimiter)).join('\r\n')+'\r\n';
 }
+
+export const distinctLimit=200;
+export function columnProfile(report,index){
+ if(!Number.isInteger(index)||index<0||index>=report.headers.length)return null;
+ let rows=0,empty=0,numeric=0,leadingZero=0,capped=false;
+ const distinct=new Set();
+ for(const row of report.details){
+  if(row.wrong)continue;
+  rows++;
+  const literal=row.cells[index],trimmed=literal.trim();
+  if(!trimmed){empty++;continue;}
+  if(/^[+-]?\d+(?:[.,]\d+)?$/.test(trimmed))numeric++;
+  if(/^[+-]?0\d+$/.test(trimmed))leadingZero++;
+  if(!capped&&!distinct.has(literal)){
+   if(distinct.size===distinctLimit)capped=true;else distinct.add(literal);
+  }
+ }
+ return {rows,empty,present:rows-empty,numeric,other:rows-empty-numeric,leadingZero,distinct:distinct.size,capped};
+}

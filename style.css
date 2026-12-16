@@ -3,3 +3,8 @@
 #change-list p{margin:.2rem 0}
 #change-list li+li{border-top:1px solid var(--line);padding-top:.5rem;margin-top:.6rem}
 #change-list code{overflow-wrap:anywhere}
+.column-panel{margin-top:1rem;border:1px solid var(--line);padding:.75rem;overflow-wrap:anywhere}
+.column-panel summary{cursor:pointer;font-weight:750}
+#column-form{margin-top:.75rem}
+#column-number{display:block;max-width:100%;width:7rem;font:inherit;padding:.45rem .65rem}
+#column-profile dd{margin:.3rem 0 0;font-weight:750}

@@ -8,3 +8,5 @@ Antes de descargar, **Filas que no se exportarán** muestra el motivo de cada ex
 Prueba en navegador: `python tests/smoke.py` con Playwright y Chromium instalado (o especificado en `CHROMIUM_PATH`).
 
 **Antes y después:** en la salida, puedes recortar los espacios exteriores de los valores sin modificar el archivo original. La vista cuenta las celdas que realmente cambian, muestra hasta 20 ejemplos con su ubicación y explica si la causa fue el recorte o la protección de fórmulas. Los encabezados no se recortan. Los filtros de filas se aplican antes del recorte.
+
+**Diagnóstico por columna:** abre el panel y escribe el número de una columna, incluso si no aparece en la muestra de la tabla. Cuenta los campos vacíos o con valor, los valores literales distintos (exacto hasta 200) y el texto con forma de número, incluidos los enteros con ceros iniciales. Solo se analizan filas con el ancho correcto. No convierte ni modifica los datos.
