@@ -1,0 +1,4 @@
+# Datos a Punto: banco de trabajo
+Tres paneles de izquierda a derecha en el recorrido: entrada → diagnóstico → copia. Cargar ejemplo es secundario; descargar la copia es la acción primaria final. Estados explícitos: sin entrada, cargando, inválido, informe vacío, informe con incidencias y copia sin filas (botón bloqueado). Etiquetas nativas, anuncios cortos y región de tabla enfocables. Fondo #f3f8ff, tinta #102947, azul #406bd0 y jerarquía numérica de laboratorio. Referencia: [patrones de tabla de Carbon](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines).
+
+Hitos: perfil por columna (tipos esperados definidos por quien importa), informe de qué filas y reglas cambiaron, procesamiento incremental para archivos grandes, evaluación en Android real y con lector de pantalla. El parser y las reglas no dependen de la interfaz.
