@@ -88,6 +88,23 @@ with serve() as url, sync_playwright() as playwright:
     assert cleaned == [["'@id", " nombre "], ["1", "'=1"], ["2", "Valido"]]
     trim.press("Space")
     expect(changes.nth(1)).not_to_contain_text("Espacios exteriores")
+    wide = ",".join(["id"] * 13).encode() + b"\n" + b",".join([b"A"] * 12 + [b"001"]) + b"\n" + b",".join([b"B"] * 12 + [b"1"]) + b"\nmalformada\n"
+    page.locator("#file").set_input_files(
+        {"name": "perfil.csv", "mimeType": "text/csv", "buffer": wide}
+    )
+    expect(page.locator("#column-range")).to_have_text("Elige entre 1 y 13. Filas excluidas por ancho incorrecto: 1.")
+    page.get_by_text("Diagnóstico por columna", exact=True).press("Enter")
+    number = page.get_by_role("spinbutton",name="Número de columna")
+    number.fill("13")
+    number.press("Enter")
+    expect(page.locator("#column-result")).to_contain_text("Columna 13: id. 2 filas")
+    expect(page.locator("#column-profile div").last).to_contain_text("1")
+    prior=page.locator("#column-profile").inner_text()
+    trim.press("Space")
+    assert page.locator("#column-profile").inner_text() == prior
+    with page.expect_download() as event:
+        page.get_by_role("button", name="Descargar copia CSV").press("Enter")
+    assert list(csv.reader(io.StringIO(event.value.path().read_text())))[1][-1] == "001"
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.set_viewport_size({"width": 1280, "height": 900})
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
