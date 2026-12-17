@@ -17,3 +17,5 @@ Hitos: perfil por columna (tipos esperados definidos por quien importa), informe
 **Vista previa paginada:** Diagnóstico → filtrar por estado y avanzar o retroceder por grupos de 50. El filtro se aplica antes de paginar y no cambia diagnóstico, copia ni resumen. Se conservan las líneas originales, incluso después de campos multilínea. Al alcanzar un extremo con teclado, el foco pasa al mensaje de rango; con un archivo nuevo se restablece el filtro.
 
 **Auditoría completa de exclusiones:** botón secundario junto a la muestra de hasta 20. Exporta las ubicaciones y motivos en orden de origen. Se desactiva si no hay exclusiones; funciona si la copia no tiene ninguna fila. El formato de auditoría es siempre CSV separado por comas.
+
+**Comprobación de formato local:** Diagnóstico por columna → índice y formato opcional → Revisar columna. Un anuncio resume valores revisados, vacíos omitidos y discrepancias. La lista muestra hasta 20 posiciones y líneas sin valores. Cambiar de archivo vuelve a «Sin comprobar» y no se modifica la exportación.
