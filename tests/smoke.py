@@ -156,6 +156,34 @@ with serve() as url, sync_playwright() as playwright:
     assert event.value.suggested_filename == "datos-a-punto-copia.csv"
     assert list(csv.reader(io.StringIO(event.value.path().read_text()))) == [["id", "valor"], ["001", "azul, claro"]]
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    exclusion_button = page.get_by_role("button", name="Descargar exclusiones CSV")
+    missing = page.get_by_label("Quitar filas con celdas vacías")
+    if missing.is_checked():
+        missing.press("Space")
+    expect(exclusion_button).to_be_disabled()
+    for width in (390, 1280):
+        page.set_viewport_size({"width": width, "height": 900})
+        check = browser.new_page(viewport={"width": width, "height": 900}, accept_downloads=True)
+        check.on("pageerror", lambda err: errors.append(str(err)))
+        check.goto(page.url)
+        payload = b"id,privado\n" + b"".join(f"{i},\n".encode() for i in range(23))
+        check.locator("#file").set_input_files({"name":"confidencial.csv","mimeType":"text/csv","buffer":payload})
+        button = check.get_by_role("button", name="Descargar exclusiones CSV")
+        expect(button).to_be_disabled()
+        check.get_by_label("Quitar filas con celdas vacías").press("Space")
+        expect(check.locator("#removal-list li")).to_have_count(20)
+        expect(check.get_by_role("button", name="Descargar copia CSV")).to_be_disabled()
+        check.get_by_label("Filtrar la vista previa").select_option("duplicate")
+        check.get_by_label("Separador de la copia").select_option("tab")
+        with check.expect_download() as event:
+            button.press("Enter")
+        assert event.value.suggested_filename == "datos-a-punto-exclusiones.csv"
+        rows = list(csv.reader(io.StringIO(event.value.path().read_text())))
+        assert rows[0] == ["Fila de datos", "Línea original", "Motivos"]
+        assert rows[1:] == [[str(i),str(i+1),"Incompleta"] for i in range(1,24)]
+        expect(button).to_be_focused()
+        assert check.evaluate("document.documentElement.scrollWidth === innerWidth")
+        check.close()
     assert not errors, errors
     browser.close()
     print("Datos a Punto: vista y descarga coinciden; teclado, líneas y límites verificados")
