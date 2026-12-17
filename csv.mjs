@@ -61,6 +61,14 @@ export function cleaningPreview(report,options={}){
  });
  return {included:report.details.length-removed,removed,rows};
 }
+export function exportExclusionsCSV(report,options={}){
+ const rows=[];
+ report.details.forEach((row,index)=>{
+  const reasons=removalReasons(row,options);
+  if(reasons.length)rows.push([index+1,row.line,reasons.join('; ')]);
+ });
+ return rows.length ? toCSV([['Fila de datos','Línea original','Motivos'],...rows],',') : '';
+}
 export function cleanRows(report,options={}){
  return report.details.filter(row=>!removalReasons(row,options).length).map(row=>row.cells);
 }

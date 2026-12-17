@@ -1,4 +1,4 @@
-import {detectDelimiter,profileCSV,cleaningPreview,cellChangesPreview,exportCleanCSV,exportFormat,columnProfile,makeQualitySummary,previewPage} from './csv.mjs';
+import {detectDelimiter,profileCSV,cleaningPreview,cellChangesPreview,exportCleanCSV,exportExclusionsCSV,exportFormat,columnProfile,makeQualitySummary,previewPage} from './csv.mjs';
 const e=id=>document.getElementById(id);
 const fake='pedido;producto;cantidad\r\nP-101;"Jabón, limón";3\r\nP-102;Vela;\r\nP-101;"Jabón, limón";3\r\nP-103;"Taza\nAzul";2\r\nP-104;Libreta;5;Extra\r\n';
 let raw='',name='',report=null,separator=',',revision=0;
@@ -14,6 +14,7 @@ function update(){
  const options=opts(),{included,removed,rows}=cleaningPreview(report,options);
  e('count').textContent=`La copia incluirá ${included} de ${report.details.length} filas.`;
  e('download').disabled=included===0;
+ e('download-exclusions').disabled=removed===0;
  e('removal-summary').textContent=`Filas excluidas: ${removed}. ${removed?`Se muestran ${rows.length} de ${removed}.`:''}`.trim();
  e('removal-empty').hidden=removed>0;
  e('removal-list').hidden=!removed;
@@ -95,4 +96,9 @@ e('download-summary').addEventListener('click',()=>{
  if(!report)return;
  const summary=makeQualitySummary(report,separator,opts());
  download(JSON.stringify(summary,null,2)+'\n','application/json;charset=utf-8','datos-a-punto-resumen.json');
+});
+e('download-exclusions').addEventListener('click',()=>{
+ if(!report)return;
+ const body=exportExclusionsCSV(report,opts());
+ if(body)download(body,'text/csv;charset=utf-8','datos-a-punto-exclusiones.csv');
 });
