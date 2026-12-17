@@ -1,4 +1,4 @@
-import {detectDelimiter,profileCSV,cleaningPreview,cellChangesPreview,exportCleanCSV,exportFormat,columnProfile,makeQualitySummary} from './csv.mjs';
+import {detectDelimiter,profileCSV,cleaningPreview,cellChangesPreview,exportCleanCSV,exportFormat,columnProfile,makeQualitySummary,previewPage} from './csv.mjs';
 const e=id=>document.getElementById(id);
 const fake='pedido;producto;cantidad\r\nP-101;"Jabón, limón";3\r\nP-102;Vela;\r\nP-101;"Jabón, limón";3\r\nP-103;"Taza\nAzul";2\r\nP-104;Libreta;5;Extra\r\n';
 let raw='',name='',report=null,separator=',',revision=0;
@@ -45,16 +45,31 @@ function renderColumn(){
 }
 function clear(){report=null;e('report').hidden=e('output').hidden=true;e('error').hidden=true;}
 function fail(message){clear();e('error').textContent=message;e('error').hidden=false;e('status').textContent='No se pudo analizar la tabla.';}
+let pageIndex=0;
+function renderPreview(){
+ if(!report)return;
+ const {headers,details}=report;
+ const {rows:samples,total,start,index,maxPage}=previewPage(report,e('preview-filter').value,pageIndex);
+ pageIndex=index;
+ const cols=headers.slice(0,12),table=e('table'),tr=make('tr');
+ e('preview-note').textContent=total?`Filas ${start+1}–${start+samples.length} de ${total} coincidencias. Se muestran ${cols.length} de ${headers.length} columnas.`:
+  details.length?'No hay filas con ese estado.':'El archivo tiene encabezados, pero no filas de datos.';
+ e('preview-prev').disabled=index===0;e('preview-next').disabled=index===maxPage;
+ for(const h of ['Línea','Estado',...cols.map((x,i)=>x||`Columna ${i+1}`)]){const th=make('th',h);th.scope='col';tr.append(th);}table.tHead.replaceChildren(tr);
+ table.tBodies[0].replaceChildren(...samples.map(r=>{const row=make('tr'),flags=[r.wrong&&'Ancho incorrecto',r.incomplete&&'Incompleta',r.duplicate&&'Duplicada'].filter(Boolean);for(const cell of [r.line,flags.join(', ')||'Sin incidencias',...cols.map((_,i)=>r.cells[i]??'')])row.append(make('td',cell));return row;}));
+}
+e('preview-filter').addEventListener('change',()=>{pageIndex=0;renderPreview();});
+for(const [id,delta] of [['preview-prev',-1],['preview-next',1]])e(id).addEventListener('click',()=>{
+ pageIndex+=delta;renderPreview();
+ if(e(id).disabled)e('preview-note').focus();
+});
 function render(){
  e('error').hidden=true;if(!name)return;
  try{const selected=e('delimiter').value;separator=selected==='auto'?detectDelimiter(raw):selected==='tab'?'\t':selected;report=profileCSV(raw,separator);}catch(err){fail(err.message);return;}
  const {headers,details,missing,duplicates,shape}=report;
  e('status').textContent=`${name} · Separador: ${separator==='\t'?'tabulación':separator===','?'coma':'punto y coma'}.`;
  e('stats').replaceChildren(...[[details.length,'Filas'],[missing,'Incompletas'],[duplicates,'Duplicados'],[shape,'Ancho incorrecto']].map(([n,label])=>{const d=make('div');d.append(make('strong',n),make('span',label));return d;}));
- const samples=details.slice(0,50),cols=headers.slice(0,12),table=e('table'),tr=make('tr');
- e('preview-note').textContent=details.length?`Se muestran ${samples.length} de ${details.length} filas y ${cols.length} de ${headers.length} columnas.`:'El archivo tiene encabezados, pero no filas de datos.';
- for(const h of ['Línea','Estado',...cols.map((x,i)=>x||`Columna ${i+1}`)]){const th=make('th',h);th.scope='col';tr.append(th);}table.tHead.replaceChildren(tr);
- table.tBodies[0].replaceChildren(...samples.map(r=>{const row=make('tr'),flags=[r.wrong&&'Ancho incorrecto',r.incomplete&&'Incompleta',r.duplicate&&'Duplicada'].filter(Boolean);for(const cell of [r.line,flags.join(', ')||'Sin incidencias',...cols.map((_,i)=>r.cells[i]??'')])row.append(make('td',cell));return row;}));
+ pageIndex=0;e('preview-filter').value='';renderPreview();
  e('column-number').value='1';e('column-number').max=String(headers.length);e('column-range').textContent=`Elige entre 1 y ${headers.length}. Filas excluidas por ancho incorrecto: ${shape}.`;
  e('report').hidden=e('output').hidden=false;renderColumn();renderExportFormat();update();
 }
