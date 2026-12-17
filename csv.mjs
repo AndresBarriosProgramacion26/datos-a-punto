@@ -127,6 +127,23 @@ export function columnProfile(report,index){
  return {rows,empty,present:rows-empty,numeric,other:rows-empty-numeric,leadingZero,distinct:distinct.size,capped};
 }
 
+const expectedFormats={integer:/^[+-]?\d+$/,number:/^[+-]?\d+(?:[.,]\d+)?$/};
+export function columnFormatCheck(report,index,format){
+ if(!Number.isInteger(index)||index<0||index>=report.headers.length||!Object.hasOwn(expectedFormats,format))return null;
+ const pattern=expectedFormats[format],rows=[];
+ let checked=0,empty=0,mismatches=0;
+ report.details.forEach((row,indexInTable)=>{
+  if(row.wrong)return;
+  const value=row.cells[index].trim();
+  if(!value){empty++;return;}
+  checked++;
+  if(pattern.test(value))return;
+  mismatches++;
+  if(rows.length<removalPreviewLimit)rows.push({position:indexInTable+1,line:row.line});
+ });
+ return {checked,empty,mismatches,rows};
+}
+
 export function makeQualitySummary(report,delimiter,options={}){
  if(!delimiters.includes(delimiter))throw Error('Separador no válido.');
  const rules={dropDuplicates:options.dropDuplicates===true,dropMissing:options.dropMissing===true,trimValues:options.trimValues===true};

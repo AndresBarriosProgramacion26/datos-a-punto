@@ -1,4 +1,4 @@
-import {detectDelimiter,profileCSV,cleaningPreview,cellChangesPreview,exportCleanCSV,exportExclusionsCSV,exportFormat,columnProfile,makeQualitySummary,previewPage} from './csv.mjs';
+import {detectDelimiter,profileCSV,cleaningPreview,cellChangesPreview,exportCleanCSV,exportExclusionsCSV,exportFormat,columnProfile,columnFormatCheck,makeQualitySummary,previewPage} from './csv.mjs';
 const e=id=>document.getElementById(id);
 const fake='pedido;producto;cantidad\r\nP-101;"Jabón, limón";3\r\nP-102;Vela;\r\nP-101;"Jabón, limón";3\r\nP-103;"Taza\nAzul";2\r\nP-104;Libreta;5;Extra\r\n';
 let raw='',name='',report=null,separator=',',revision=0;
@@ -34,6 +34,13 @@ function update(){
 function renderColumn(){
  const input=e('column-number'),index=input.valueAsNumber-1;
  const profile=report&&columnProfile(report,index);
+ const format=profile&&columnFormatCheck(report,index,e('column-format').value);
+ const formatResult=e('format-result'),formatList=e('format-list');
+ formatResult.hidden=!format;
+ formatList.hidden=!format?.rows.length;
+ formatResult.textContent=format?
+  `No cumplen: ${format.mismatches} de ${format.checked} valores. Vacíos omitidos: ${format.empty}.${format.mismatches>format.rows.length?` Se muestran los primeros ${format.rows.length}.`:''}`:'';
+ formatList.replaceChildren(...(format?.rows??[]).map(row=>make('li',`Fila de datos ${row.position} · línea ${row.line}`)));
  e('column-profile').hidden=!profile;
  if(!profile){e('column-result').textContent='Escribe un número de columna dentro del rango.';return;}
  const rawHeader=report.headers[index],header=rawHeader.trim()||'Sin encabezado';
@@ -71,7 +78,7 @@ function render(){
  e('status').textContent=`${name} · Separador: ${separator==='\t'?'tabulación':separator===','?'coma':'punto y coma'}.`;
  e('stats').replaceChildren(...[[details.length,'Filas'],[missing,'Incompletas'],[duplicates,'Duplicados'],[shape,'Ancho incorrecto']].map(([n,label])=>{const d=make('div');d.append(make('strong',n),make('span',label));return d;}));
  pageIndex=0;e('preview-filter').value='';renderPreview();
- e('column-number').value='1';e('column-number').max=String(headers.length);e('column-range').textContent=`Elige entre 1 y ${headers.length}. Filas excluidas por ancho incorrecto: ${shape}.`;
+ e('column-format').value='';e('column-number').value='1';e('column-number').max=String(headers.length);e('column-range').textContent=`Elige entre 1 y ${headers.length}. Filas excluidas por ancho incorrecto: ${shape}.`;
  e('report').hidden=e('output').hidden=false;renderColumn();renderExportFormat();update();
 }
 e('sample').addEventListener('click',()=>{revision++;e('file').value='';e('delimiter').value='auto';e('export-delimiter').value='source';raw=fake;name='Ejemplo ficticio';render();});

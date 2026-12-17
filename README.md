@@ -20,3 +20,5 @@ En Salida, la copia CSV mantiene el botón principal y el resumen JSON tiene un 
 **Formato de la copia:** conserva el separador original o elige coma, punto y coma o tabulación desde Salida. La copia con tabulación lleva extensión .tsv. El diagnóstico y su resumen JSON siguen describiendo el archivo original; los filtros y la protección de celdas se aplican igual en todos los formatos.
 
 **Lista descargable de exclusiones:** guarda un CSV de auditoría con todas las filas que no estarán en la copia (fila de datos, línea de origen y motivos). No incluye contenido, encabezados originales ni nombre del archivo. El filtro de la vista y el delimitador de la copia no la modifican.
+
+**Formato esperado en una columna:** revisa si los valores tienen forma de entero o número simple. Los vacíos y las filas con ancho incorrecto quedan fuera del chequeo. Se muestra el total de discrepancias y hasta 20 ubicaciones originales, sin mostrar el valor ni cambiar la copia o el resumen.
