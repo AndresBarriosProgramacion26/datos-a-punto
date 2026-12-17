@@ -1,4 +1,4 @@
-import {detectDelimiter,profileCSV,cleaningPreview,cellChangesPreview,exportCleanCSV,columnProfile} from './csv.mjs';
+import {detectDelimiter,profileCSV,cleaningPreview,cellChangesPreview,exportCleanCSV,columnProfile,makeQualitySummary} from './csv.mjs';
 const e=id=>document.getElementById(id);
 const fake='pedido;producto;cantidad\r\nP-101;"Jabón, limón";3\r\nP-102;Vela;\r\nP-101;"Jabón, limón";3\r\nP-103;"Taza\nAzul";2\r\nP-104;Libreta;5;Extra\r\n';
 let raw='',name='',report=null,separator=',',revision=0;
@@ -64,4 +64,13 @@ e('file').addEventListener('change',async()=>{const f=e('file').files[0];if(!f)r
 });
 e('column-form').addEventListener('submit',event=>{event.preventDefault();renderColumn();});
 e('delimiter').addEventListener('change',render);for(const id of ['dupes','missing','trim-values'])e(id).addEventListener('change',update);
-e('download').addEventListener('click',()=>{if(!report)return;const csv=exportCleanCSV(report,separator,opts());if(!csv)return;const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=make('a');a.href=url;a.download='datos-a-punto-copia.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);});
+function download(body,contentType,filename){
+ const url=URL.createObjectURL(new Blob([body],{type:contentType}));
+ const a=make('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+e('download').addEventListener('click',()=>{if(!report)return;const csv=exportCleanCSV(report,separator,opts());if(csv)download(csv,'text/csv;charset=utf-8','datos-a-punto-copia.csv');});
+e('download-summary').addEventListener('click',()=>{
+ if(!report)return;
+ const summary=makeQualitySummary(report,separator,opts());
+ download(JSON.stringify(summary,null,2)+'\n','application/json;charset=utf-8','datos-a-punto-resumen.json');
+});

@@ -10,3 +10,9 @@ Prueba en navegador: `python tests/smoke.py` con Playwright y Chromium instalado
 **Antes y después:** en la salida, puedes recortar los espacios exteriores de los valores sin modificar el archivo original. La vista cuenta las celdas que realmente cambian, muestra hasta 20 ejemplos con su ubicación y explica si la causa fue el recorte o la protección de fórmulas. Los encabezados no se recortan. Los filtros de filas se aplican antes del recorte.
 
 **Diagnóstico por columna:** abre el panel y escribe el número de una columna, incluso si no aparece en la muestra de la tabla. Cuenta los campos vacíos o con valor, los valores literales distintos (exacto hasta 200) y el texto con forma de número, incluidos los enteros con ceros iniciales. Solo se analizan filas con el ancho correcto. No convierte ni modifica los datos.
+
+**Resumen de calidad en JSON:** desde la salida, descarga únicamente los conteos del diagnóstico, las reglas activas y las cantidades de filas y celdas afectadas. No incluye nombres de archivo, encabezados ni contenido de celdas. Los motivos de exclusión se pueden solapar; el total de filas excluidas no las cuenta dos veces. El resumen está disponible aunque no queden filas para descargar como CSV.
+
+### Flujo de diseño del resumen
+
+En Salida, la copia CSV mantiene el botón principal y el resumen JSON tiene un botón secundario nativo; no cambia el foco ni la vista al descargar. El esquema versionado (`version: 1`) mantiene separado el diagnóstico de la tabla original, las reglas y el resultado hipotético. El conteo de celdas cambiadas solo considera lo que llegaría a la copia, incluido el encabezado cuando hay copia. Los motivos son acumulables y el total de exclusiones se calcula por fila. Como el resumen no presenta la tabla, también se permite su descarga cuando la copia queda vacía.

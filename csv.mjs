@@ -104,3 +104,25 @@ export function columnProfile(report,index){
  }
  return {rows,empty,present:rows-empty,numeric,other:rows-empty-numeric,leadingZero,distinct:distinct.size,capped};
 }
+
+export function makeQualitySummary(report,delimiter,options={}){
+ if(!delimiters.includes(delimiter))throw Error('Separador no válido.');
+ const rules={dropDuplicates:options.dropDuplicates===true,dropMissing:options.dropMissing===true,trimValues:options.trimValues===true};
+ const reasons={incorrectWidth:0,missing:0,duplicate:0};
+ let excluded=0;
+ for(const row of report.details){
+  const applied=removalReasons(row,rules);
+  if(applied.length)excluded++;
+  reasons.incorrectWidth+=Number(row.wrong);
+  reasons.missing+=Number(rules.dropMissing&&row.incomplete);
+  reasons.duplicate+=Number(rules.dropDuplicates&&!row.wrong&&row.duplicate);
+ }
+ const included=report.details.length-excluded;
+ return {
+  version:1,
+  source:{delimiter,columns:report.headers.length,rows:report.details.length},
+  diagnosis:{incomplete:report.missing,duplicate:report.duplicates,incorrectWidth:report.shape},
+  rules,
+  output:{included,excluded,reasons,cellsChanged:included?cellChangesPreview(report,rules).count:0}
+ };
+}
