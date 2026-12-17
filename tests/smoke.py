@@ -30,7 +30,7 @@ with serve() as url, sync_playwright() as playwright:
     browser = playwright.chromium.launch(
         executable_path=os.environ.get("CHROMIUM_PATH"), args=["--no-sandbox"]
     )
-    page = browser.new_page(viewport={"width": 390, "height": 844})
+    page = browser.new_page(viewport={"width": int(os.getenv("VIEWPORT_WIDTH", "390")), "height": 844})
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
@@ -117,6 +117,32 @@ with serve() as url, sync_playwright() as playwright:
     with page.expect_download() as event:
         page.get_by_role("button", name="Descargar copia CSV").press("Enter")
     assert list(csv.reader(io.StringIO(event.value.path().read_text())))[1][-1] == "001"
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    many = ('id,valor\n' + ''.join(f'{i},Valor {i}\n' for i in range(51)) + '51,\n').encode()
+    page.locator("#file").set_input_files(
+        {"name": "paginado.csv", "mimeType": "text/csv", "buffer": many}
+    )
+    table_rows = page.locator("#table tbody tr")
+    note = page.locator("#preview-note")
+    expect(table_rows).to_have_count(50)
+    expect(note).to_contain_text("1–50 de 52")
+    page.get_by_role("button", name="Siguiente").press("Enter")
+    expect(table_rows).to_have_count(2)
+    expect(note).to_be_focused()
+    expect(note).to_contain_text("51–52 de 52")
+    picker = page.get_by_label("Filtrar la vista previa")
+    picker.select_option("missing")
+    expect(table_rows).to_have_count(1)
+    expect(table_rows.first).to_contain_text("Incompleta")
+    expect(table_rows.first.locator("td").first).to_have_text("53")
+    expect(note).to_contain_text("1–1 de 1")
+    picker.select_option("duplicate")
+    expect(table_rows).to_have_count(0)
+    expect(note).to_contain_text("No hay filas")
+    with page.expect_download() as result:
+        page.get_by_role("button", name="Descargar copia CSV").press("Enter")
+    out = list(csv.reader(io.StringIO(result.value.path().read_text())))
+    assert len(out) >= 52 and out[1] == ["0", "Valor 0"]
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.set_viewport_size({"width": 1280, "height": 900})
     page.locator("#file").set_input_files(
