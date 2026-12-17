@@ -184,6 +184,31 @@ with serve() as url, sync_playwright() as playwright:
         expect(button).to_be_focused()
         assert check.evaluate("document.documentElement.scrollWidth === innerWidth")
         check.close()
+    for width in (390, 1280):
+        page.reload()
+        page.set_viewport_size({"width": width, "height": 900})
+        payload = b'id;valor\n001;12\n2;1,5\n3;\n4;texto\n5;6;extra\n'
+        page.locator("#file").set_input_files({"name": "formato.csv", "mimeType": "text/csv", "buffer": payload})
+        page.get_by_text("Diagnóstico por columna", exact=True).press("Enter")
+        page.get_by_role("spinbutton", name="Número de columna").fill("2")
+        format_kind = page.get_by_label("Formato esperado")
+        format_kind.select_option("integer")
+        submit = page.get_by_role("button", name="Revisar columna")
+        submit.press("Enter")
+        expect(submit).to_be_focused()
+        expect(page.locator("#format-result")).to_have_text("No cumplen: 2 de 3 valores. Vacíos omitidos: 1.")
+        expect(page.locator("#format-list li")).to_have_text(["Fila de datos 2 · línea 3", "Fila de datos 4 · línea 5"])
+        format_kind.select_option("number")
+        submit.press("Enter")
+        expect(page.locator("#format-result")).to_have_text("No cumplen: 1 de 3 valores. Vacíos omitidos: 1.")
+        expect(page.locator("#count")).to_contain_text("4 de 5")
+        with page.expect_download() as event:
+            page.get_by_role("button", name="Descargar copia CSV").press("Enter")
+        assert list(csv.reader(io.StringIO(event.value.path().read_text()), delimiter=";"))[1:3] == [["001", "12"], ["2", "1,5"]]
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+        page.get_by_role("button", name="Cargar ejemplo ficticio").press("Enter")
+        expect(format_kind).to_have_value("")
+        expect(page.locator("#format-result")).to_be_hidden()
     assert not errors, errors
     browser.close()
     print("Datos a Punto: vista y descarga coinciden; teclado, líneas y límites verificados")
