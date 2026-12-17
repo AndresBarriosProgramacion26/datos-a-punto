@@ -16,3 +16,5 @@ Prueba en navegador: `python tests/smoke.py` con Playwright y Chromium instalado
 ### Flujo de diseño del resumen
 
 En Salida, la copia CSV mantiene el botón principal y el resumen JSON tiene un botón secundario nativo; no cambia el foco ni la vista al descargar. El esquema versionado (`version: 1`) mantiene separado el diagnóstico de la tabla original, las reglas y el resultado hipotético. El conteo de celdas cambiadas solo considera lo que llegaría a la copia, incluido el encabezado cuando hay copia. Los motivos son acumulables y el total de exclusiones se calcula por fila. Como el resumen no presenta la tabla, también se permite su descarga cuando la copia queda vacía.
+
+**Formato de la copia:** conserva el separador original o elige coma, punto y coma o tabulación desde Salida. La copia con tabulación lleva extensión .tsv. El diagnóstico y su resumen JSON siguen describiendo el archivo original; los filtros y la protección de celdas se aplican igual en todos los formatos.

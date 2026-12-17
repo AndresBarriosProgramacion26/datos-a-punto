@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {parseCSV,detectDelimiter,profileCSV,cleanRows,cleaningPreview,cellChangesPreview,exportCleanCSV,toCSV} from './csv.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {parseCSV,detectDelimiter,profileCSV,cleanRows,cleaningPreview,cellChangesPreview,exportCleanCSV,exportFormat,toCSV} from './csv.mjs';
 test('BOM, CRLF, comillas y salto en campo',()=>{const s='\uFEFFid;nombre\r\n1;"A; ""B""\nC"\r\n';assert.equal(detectDelimiter(s),';');assert.deepEqual(parseCSV(s,';')[1],{line:2,cells:['1','A; "B"\nC']});});
 test('tabulación y campo vacío final',()=>{const s='a\tb\n1\t';assert.equal(detectDelimiter(s),'\t');assert.deepEqual(parseCSV(s,'\t')[1].cells,['1','']);});
 test('rechaza las comillas mal formadas',()=>{assert.throws(()=>parseCSV('a,b\n1,"b',','),/sin cerrar/);assert.throws(()=>parseCSV('a,b\n1,"b"extra',','),/después/);});
@@ -46,4 +46,16 @@ test('limita la vista de celdas sin truncar las transformaciones',()=>{
  assert.equal(preview.count,26);assert.equal(preview.entries.length,20);
  assert.equal(parseCSV(exportCleanCSV(report,',',opts),',').at(-1).cells[1],'valor');
  assert.equal(exportCleanCSV(profileCSV('a,b\n1,',','),',',{dropMissing:true}),'');
+});
+
+test('elige formato de salida independiente de la entrada',()=>{
+ assert.deepEqual(exportFormat(';'),{delimiter:';',extension:'csv',mime:'text/csv'});
+ assert.deepEqual(exportFormat('\t'),{delimiter:'\t',extension:'tsv',mime:'text/tab-separated-values'});
+ assert.equal(exportFormat('\t',',').extension,'csv');
+ assert.throws(()=>exportFormat(',','|'),/Separador no válido/);
+ const report=profileCSV('id;dato\n1;"A; B\nC"\n2;=texto\n3;X;extra',';');
+ const format=exportFormat(';','tab');
+ const copy=exportCleanCSV(report,format.delimiter);
+ assert.deepEqual(parseCSV(copy,'\t').map(row=>row.cells),[['id','dato'],['1','A; B\nC'],['2',"'=texto"]]);
+ assert.equal(report.details.length,3);
 });

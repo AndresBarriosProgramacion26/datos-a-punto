@@ -59,10 +59,22 @@ with serve() as url, sync_playwright() as playwright:
         ["P-103", "Taza\nAzul", "2"],
     ], rows
 
+    output_separator = page.get_by_label("Separador de la copia")
+    status_before = page.locator("#status").inner_text()
+    output_separator.select_option("tab")
+    expect(page.locator("#count")).to_contain_text("2 de 5")
+    expect(page.locator("#status")).to_have_text(status_before)
+    with page.expect_download() as event:
+        page.get_by_role("button", name="Descargar copia TSV").press("Enter")
+    assert event.value.suggested_filename == "datos-a-punto-copia.tsv"
+    assert list(csv.reader(io.StringIO(event.value.path().read_text()), delimiter="\t")) == rows
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+
     raw = ("id,valor\n" + "".join(f"{i},\n" for i in range(1, 26))).encode()
     page.locator("#file").set_input_files(
         {"name": "solo-incompletas.csv", "mimeType": "text/csv", "buffer": raw}
     )
+    expect(output_separator).to_have_value("source")
     expect(page.locator("#count")).to_contain_text("0 de 25")
     expect(removals).to_have_count(20)
     expect(page.locator("#removal-summary")).to_contain_text("25")
@@ -107,6 +119,16 @@ with serve() as url, sync_playwright() as playwright:
     assert list(csv.reader(io.StringIO(event.value.path().read_text())))[1][-1] == "001"
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.set_viewport_size({"width": 1280, "height": 900})
+    page.locator("#file").set_input_files(
+        {"name": "perfil.tsv", "mimeType": "text/tab-separated-values", "buffer": b'id\tvalor\n001\t"azul, claro"\n'}
+    )
+    expect(page.locator("#status")).to_contain_text("tabulación")
+    expect(page.get_by_role("button", name="Descargar copia TSV")).to_be_enabled()
+    output_separator.select_option(",")
+    with page.expect_download() as event:
+        page.get_by_role("button", name="Descargar copia CSV").press("Enter")
+    assert event.value.suggested_filename == "datos-a-punto-copia.csv"
+    assert list(csv.reader(io.StringIO(event.value.path().read_text()))) == [["id", "valor"], ["001", "azul, claro"]]
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     assert not errors, errors
     browser.close()
