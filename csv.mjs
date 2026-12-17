@@ -1,4 +1,10 @@
 export const delimiters=[',',';','\t'];
+export function exportFormat(source, choice='source'){
+ const delimiter=choice==='source'?source:choice==='tab'?'\t':choice;
+ if(!delimiters.includes(delimiter))throw Error('Separador no válido.');
+ const tsv=delimiter==='\t',extension=tsv?'tsv':'csv';
+ return {delimiter,extension,mime:tsv?'text/tab-separated-values':'text/csv'};
+}
 export function parseCSV(input,delimiter){
  if(!delimiters.includes(delimiter))throw Error('Separador no válido.');
  const text=input.replace(/^\uFEFF/,'');
