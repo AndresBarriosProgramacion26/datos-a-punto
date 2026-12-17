@@ -1,3 +1,4 @@
+import {previewPage} from './csv.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import {parseCSV,detectDelimiter,profileCSV,cleanRows,cleaningPreview,cellChangesPreview,exportCleanCSV,exportFormat,toCSV} from './csv.mjs';
 test('BOM, CRLF, comillas y salto en campo',()=>{const s='\uFEFFid;nombre\r\n1;"A; ""B""\nC"\r\n';assert.equal(detectDelimiter(s),';');assert.deepEqual(parseCSV(s,';')[1],{line:2,cells:['1','A; "B"\nC']});});
 test('tabulación y campo vacío final',()=>{const s='a\tb\n1\t';assert.equal(detectDelimiter(s),'\t');assert.deepEqual(parseCSV(s,'\t')[1].cells,['1','']);});
@@ -58,4 +59,15 @@ test('elige formato de salida independiente de la entrada',()=>{
  const copy=exportCleanCSV(report,format.delimiter);
  assert.deepEqual(parseCSV(copy,'\t').map(row=>row.cells),[['id','dato'],['1','A; B\nC'],['2',"'=texto"]]);
  assert.equal(report.details.length,3);
+});
+
+test('filtra antes de paginar, preserva la línea física y acota páginas',()=>{
+ const body=Array.from({length:51},(_,i)=>`${i},V${i}`).join('\n');
+ const report=profileCSV('id,valor\n'+body+'\n51,"A\nB"\n52,\n53,C,extra\n0,V0\n',',');
+ assert.equal(previewPage(report).rows.length,50);
+ assert.equal(previewPage(report,'',5).index,1);
+ assert.deepEqual(previewPage(report,'issue').rows.map(r=>r.line),[55,56,57]);
+ assert.deepEqual(previewPage(report,'duplicate',-1).rows.map(r=>r.line),[57]);
+ assert.deepEqual(previewPage(profileCSV('id,valor\n1,A\n',','),'issue').rows,[]);
+ assert.equal(previewPage(report,'width').rows[0].line,56);
 });

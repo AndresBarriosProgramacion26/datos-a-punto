@@ -8,3 +8,7 @@
 #column-form{margin-top:.75rem}
 #column-number{display:block;max-width:100%;width:7rem;font:inherit;padding:.45rem .65rem}
 #column-profile dd{margin:.3rem 0 0;font-weight:750}
+
+.preview-tools{align-items:end}
+.preview-tools label{min-width:0}
+.preview-tools button:disabled{opacity:.55;cursor:not-allowed}

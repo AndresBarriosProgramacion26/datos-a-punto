@@ -12,3 +12,6 @@ Hitos: perfil por columna (tipos esperados definidos por quien importa), informe
 **Resumen descargable:** Salida → botón secundario «Descargar resumen JSON». Incluye diagnóstico, reglas y resultado proyectado con un esquema versionado. No exporta valores ni encabezados y funciona sin copia CSV si se excluyen todas las filas. El texto adyacente explica el solapamiento de motivos; no se mueve el foco ni se añade una pantalla.
 
 **Formato de salida:** tras revisar exclusiones y cambios, elige separador de la copia antes del botón de descarga. La etiqueta y la extensión corresponden a CSV o TSV. El selector comienza en «Igual al original» para cada archivo y no recalcula el diagnóstico ni toca sus valores. Se mantiene el bloqueo si no quedan filas.
+
+
+**Vista previa paginada:** Diagnóstico → filtrar por estado y avanzar o retroceder por grupos de 50. El filtro se aplica antes de paginar y no cambia diagnóstico, copia ni resumen. Se conservan las líneas originales, incluso después de campos multilínea. Al alcanzar un extremo con teclado, el foco pasa al mensaje de rango; con un archivo nuevo se restablece el filtro.
