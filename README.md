@@ -26,3 +26,5 @@ En Salida, la copia CSV mantiene el botón principal y el resumen JSON tiene un 
 **Búsqueda en el diagnóstico:** escribe texto y pulsa Buscar para encontrar filas en cualquier columna. Se combina con los filtros de incidencias, no distingue mayúsculas y conserva los acentos. No cambia la copia ni los archivos de auditoría.
 
 **Auditoría de formato descargable:** tras **Revisar columna**, usa **Descargar discrepancias CSV** para obtener todas las ubicaciones que no cumplen el formato, incluso más allá de la muestra de 20. El CSV solo lleva fila de datos, línea física original, número de columna y formato esperado. No incluye el nombre del archivo, sus encabezados ni valores. Si cambias la selección, ejecuta la revisión de nuevo. Este informe no cambia la copia limpia ni el resumen general.
+
+**Auditoría de celdas modificadas:** en Salida descarga las coordenadas y motivos de todas las celdas cambiadas, hasta 50.000. No incluye valores ni nombres. El encabezado se identifica sin mostrar su texto. El informe no altera la copia; para más cambios usa un extracto más pequeño.

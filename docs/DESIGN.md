@@ -25,3 +25,5 @@ Hitos: perfil por columna (tipos esperados definidos por quien importa), informe
 **Fechas ISO:** en Diagnóstico por columna, el selector permite revisar AAAA-MM-DD según el calendario gregoriano (años 0001–9999). Los vacíos y filas de ancho incorrecto quedan fuera, y la lista muestra solo posiciones originales. No convierte fechas, no guarda un perfil nuevo y no modifica exportaciones.
 
 **Descarga del diagnóstico de formato:** elegir columna y formato → Revisar → anuncio y hasta 20 posiciones → acción secundaria para guardar todas las discrepancias. El informe usa exactamente los mismos predicados y líneas que la vista; solo exporta coordenadas y una etiqueta fija. Queda deshabilitado sin discrepancias, al cambiar la selección o al cargar otra tabla. Verificar teclado y foco, datos multilínea, más de 20 discrepancias, privacidad y copia limpia intacta.
+
+**Auditoría de celdas modificadas:** Salida → previsualización → CSV de fila, línea, columna y motivos. Comparte reglas con la vista, incluye solo celdas que se exportarán y no revela valores ni nombres. Si supera 50.000 cambios no hay CSV parcial: se explica el límite.

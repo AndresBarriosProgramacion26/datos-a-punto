@@ -1,4 +1,4 @@
-import {detectDelimiter,profileCSV,cleaningPreview,cellChangesPreview,exportCleanCSV,exportExclusionsCSV,exportColumnFormatCSV,exportFormat,columnProfile,columnFormatCheck,makeQualitySummary,previewPage} from './csv.mjs';
+import {detectDelimiter,profileCSV,cleaningPreview,cellChangesPreview,cellAuditLimit,exportCellChangesCSV,exportCleanCSV,exportExclusionsCSV,exportColumnFormatCSV,exportFormat,columnProfile,columnFormatCheck,makeQualitySummary,previewPage} from './csv.mjs';
 const e=id=>document.getElementById(id);
 const fake='pedido;producto;cantidad\r\nP-101;"Jabón, limón";3\r\nP-102;Vela;\r\nP-101;"Jabón, limón";3\r\nP-103;"Taza\nAzul";2\r\nP-104;Libreta;5;Extra\r\n';
 let raw='',name='',report=null,separator=',',revision=0,formatAudit=null;
@@ -21,6 +21,8 @@ function update(){
  e('removal-list').replaceChildren(...rows.map(row=>make('li',`Fila de datos ${row.position} · línea ${row.line}: ${row.reasons.join(' y ')}`)));
  const changes=included?cellChangesPreview(report,options):{count:0,entries:[]};
  e('change-summary').textContent=included?`Celdas modificadas: ${changes.count}.${changes.count?' Se muestran '+changes.entries.length+' de '+changes.count+'.':''}`:'Sin filas de datos para exportar.';
+ e('download-changes').disabled=!changes.count||changes.count>cellAuditLimit;
+ e('change-audit-limit').hidden=changes.count<=cellAuditLimit;
  e('change-list').hidden=!changes.count;
  e('change-list').replaceChildren(...changes.entries.map(row=>{
   const li=make('li'),where=row.position?`Fila de datos ${row.position} · línea ${row.line}`:'Encabezado';
@@ -127,6 +129,11 @@ e('download-exclusions').addEventListener('click',()=>{
  if(body)download(body,'text/csv;charset=utf-8','datos-a-punto-exclusiones.csv');
 });
 
+e('download-changes').addEventListener('click',()=>{
+ if(!report)return;
+ const body=exportCellChangesCSV(report,opts());
+ if(body)download(body,'text/csv;charset=utf-8','datos-a-punto-celdas-modificadas.csv');
+});
 e('download-format').addEventListener('click',()=>{
  if(!formatAudit||formatAudit.report!==report||e('column-number').valueAsNumber-1!==formatAudit.index||e('column-format').value!==formatAudit.kind)return;
  const body=exportColumnFormatCSV(report,formatAudit.index,formatAudit.kind);
