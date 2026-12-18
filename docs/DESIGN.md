@@ -19,3 +19,5 @@ Hitos: perfil por columna (tipos esperados definidos por quien importa), informe
 **Auditoría completa de exclusiones:** botón secundario junto a la muestra de hasta 20. Exporta las ubicaciones y motivos en orden de origen. Se desactiva si no hay exclusiones; funciona si la copia no tiene ninguna fila. El formato de auditoría es siempre CSV separado por comas.
 
 **Comprobación de formato local:** Diagnóstico por columna → índice y formato opcional → Revisar columna. Un anuncio resume valores revisados, vacíos omitidos y discrepancias. La lista muestra hasta 20 posiciones y líneas sin valores. Cambiar de archivo vuelve a «Sin comprobar» y no se modifica la exportación.
+
+**Búsqueda de filas:** un campo nativo con envío por botón o Enter filtra la vista con texto literal; combina con el estado, vuelve a la primera página y anuncia coincidencias o el estado vacío. Limpiar devuelve el foco al campo. No se guarda la consulta ni se usa al exportar.
