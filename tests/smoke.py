@@ -210,6 +210,27 @@ with serve() as url, sync_playwright() as playwright:
         expect(format_kind).to_have_value("")
         expect(page.locator("#format-result")).to_be_hidden()
     for width in (390, 1280):
+        page.reload()
+        page.set_viewport_size({"width": width, "height": 900})
+        payload = b"id;fecha\n1;2000-02-29\n2;1900-02-29\n3;\n4;2025-04-30\n"
+        page.locator("#file").set_input_files({"name": "fechas.csv", "mimeType": "text/csv", "buffer": payload})
+        download = page.get_by_role("button", name="Descargar copia CSV")
+        with page.expect_download() as before:
+            download.press("Enter")
+        original = before.value.path().read_bytes()
+        page.get_by_text("Diagnóstico por columna", exact=True).press("Enter")
+        page.get_by_role("spinbutton", name="Número de columna").fill("2")
+        variant = page.get_by_label("Formato esperado")
+        variant.press("End")
+        expect(variant).to_have_value("date")
+        page.get_by_role("button", name="Revisar columna").press("Enter")
+        expect(page.locator("#format-result")).to_have_text("No cumplen: 1 de 3 valores. Vacíos omitidos: 1.")
+        expect(page.locator("#format-list li")).to_have_text(["Fila de datos 2 · línea 3"])
+        with page.expect_download() as after:
+            download.press("Enter")
+        assert after.value.path().read_bytes() == original
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    for width in (390, 1280):
         page.set_viewport_size({"width": width, "height": 900})
         page.get_by_role("button", name="Cargar ejemplo ficticio").press("Enter")
         search = page.get_by_role("searchbox", name="Buscar texto en las filas")
