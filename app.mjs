@@ -53,20 +53,26 @@ function renderColumn(){
 }
 function clear(){report=null;e('report').hidden=e('output').hidden=true;e('error').hidden=true;}
 function fail(message){clear();e('error').textContent=message;e('error').hidden=false;e('status').textContent='No se pudo analizar la tabla.';}
-let pageIndex=0;
+let pageIndex=0,activeSearch='';
 function renderPreview(){
  if(!report)return;
  const {headers,details}=report;
- const {rows:samples,total,start,index,maxPage}=previewPage(report,e('preview-filter').value,pageIndex);
+ const {rows:samples,total,start,index,maxPage}=previewPage(report,e('preview-filter').value,pageIndex,activeSearch);
  pageIndex=index;
  const cols=headers.slice(0,12),table=e('table'),tr=make('tr');
  e('preview-note').textContent=total?`Filas ${start+1}–${start+samples.length} de ${total} coincidencias. Se muestran ${cols.length} de ${headers.length} columnas.`:
-  details.length?'No hay filas con ese estado.':'El archivo tiene encabezados, pero no filas de datos.';
+  details.length?(activeSearch?'No hay filas que coincidan con la búsqueda y el filtro.':'No hay filas con ese estado.'):'El archivo tiene encabezados, pero no filas de datos.';
  e('preview-prev').disabled=index===0;e('preview-next').disabled=index===maxPage;
  for(const h of ['Línea','Estado',...cols.map((x,i)=>x||`Columna ${i+1}`)]){const th=make('th',h);th.scope='col';tr.append(th);}table.tHead.replaceChildren(tr);
  table.tBodies[0].replaceChildren(...samples.map(r=>{const row=make('tr'),flags=[r.wrong&&'Ancho incorrecto',r.incomplete&&'Incompleta',r.duplicate&&'Duplicada'].filter(Boolean);for(const cell of [r.line,flags.join(', ')||'Sin incidencias',...cols.map((_,i)=>r.cells[i]??'')])row.append(make('td',cell));return row;}));
 }
 e('preview-filter').addEventListener('change',()=>{pageIndex=0;renderPreview();});
+e('preview-search-form').addEventListener('submit',event=>{
+ event.preventDefault();activeSearch=e('preview-search').value.trim();pageIndex=0;renderPreview();
+});
+e('preview-clear').addEventListener('click',()=>{
+ e('preview-search').value='';activeSearch='';pageIndex=0;renderPreview();e('preview-search').focus();
+});
 for(const [id,delta] of [['preview-prev',-1],['preview-next',1]])e(id).addEventListener('click',()=>{
  pageIndex+=delta;renderPreview();
  if(e(id).disabled)e('preview-note').focus();
@@ -77,7 +83,7 @@ function render(){
  const {headers,details,missing,duplicates,shape}=report;
  e('status').textContent=`${name} · Separador: ${separator==='\t'?'tabulación':separator===','?'coma':'punto y coma'}.`;
  e('stats').replaceChildren(...[[details.length,'Filas'],[missing,'Incompletas'],[duplicates,'Duplicados'],[shape,'Ancho incorrecto']].map(([n,label])=>{const d=make('div');d.append(make('strong',n),make('span',label));return d;}));
- pageIndex=0;e('preview-filter').value='';renderPreview();
+ pageIndex=0;activeSearch='';e('preview-search').value='';e('preview-filter').value='';renderPreview();
  e('column-format').value='';e('column-number').value='1';e('column-number').max=String(headers.length);e('column-range').textContent=`Elige entre 1 y ${headers.length}. Filas excluidas por ancho incorrecto: ${shape}.`;
  e('report').hidden=e('output').hidden=false;renderColumn();renderExportFormat();update();
 }
