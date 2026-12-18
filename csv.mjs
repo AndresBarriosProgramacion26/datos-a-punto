@@ -132,17 +132,30 @@ export function columnProfile(report,index){
  return {rows,empty,present:rows-empty,numeric,other:rows-empty-numeric,leadingZero,distinct:distinct.size,capped};
 }
 
-const expectedFormats={integer:/^[+-]?\d+$/,number:/^[+-]?\d+(?:[.,]\d+)?$/};
+function isIsoDate(value){
+ const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+ if(!match)return false;
+ const [year,month,day]=match.slice(1).map(Number);
+ if(year===0||month<1||month>12||day<1)return false;
+ const leap=year%4===0&&(year%100!==0||year%400===0);
+ const days=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31];
+ return day<=days[month-1];
+}
+const expectedFormats={
+ integer:value=>/^[+-]?\d+$/.test(value),
+ number:value=>/^[+-]?\d+(?:[.,]\d+)?$/.test(value),
+ date:isIsoDate,
+};
 export function columnFormatCheck(report,index,format){
  if(!Number.isInteger(index)||index<0||index>=report.headers.length||!Object.hasOwn(expectedFormats,format))return null;
- const pattern=expectedFormats[format],rows=[];
+ const matches=expectedFormats[format],rows=[];
  let checked=0,empty=0,mismatches=0;
  report.details.forEach((row,indexInTable)=>{
   if(row.wrong)return;
   const value=row.cells[index].trim();
   if(!value){empty++;return;}
   checked++;
-  if(pattern.test(value))return;
+  if(matches(value))return;
   mismatches++;
   if(rows.length<removalPreviewLimit)rows.push({position:indexInTable+1,line:row.line});
  });
