@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {columnFormatCheck,profileCSV,exportCleanCSV} from '../csv.mjs';
+import {columnFormatCheck,profileCSV,exportCleanCSV,exportColumnFormatCSV,parseCSV} from '../csv.mjs';
 
 test('expected format keeps logical rows and physical lines without copying values',()=>{
  const report=profileCSV('id;valor\n1;001\n2;"1,2"\n3; \n4;"dos\nlíneas"\n5;12;extra\n6; -99 \n7;1e3\n',';');
@@ -30,4 +30,23 @@ test('validates zero-padded calendar dates without changing the source or export
   rows:[2,4,6,7,8,9,10].map(position=>({position,line:position+1})),
  });
  assert.equal(exportCleanCSV(report,';'),before);
+});
+
+test('format audit exports every mismatch without copying source content',()=>{
+ const report=profileCSV('id;dato-privado\nA;"Valor reservado\ndos líneas"\nB;\nC;123\nD;texto;extra\n'+
+  Array.from({length:525},(_,i)=>'ID-'+i+';valor-reservado-'+i).join('\n'),';');
+ const original=exportCleanCSV(report,';');
+ const body=exportColumnFormatCSV(report,1,'integer');
+ const rows=parseCSV(body,',').map(x=>x.cells);
+ assert.equal(rows.length,527);
+ assert.deepEqual(rows[0],['Fila de datos','Línea original','Columna','Formato esperado']);
+ assert.deepEqual(rows[1],['1','2','2','Entero']);
+ assert.deepEqual(rows[2],['5','7','2','Entero']);
+ assert.deepEqual(rows.at(-1),['529','531','2','Entero']);
+ assert.equal(columnFormatCheck(report,1,'integer').rows.length,20);
+ assert.doesNotMatch(body,/reservado|privado|ID-/);
+ assert.equal(exportColumnFormatCSV(report,2,'integer'),'');
+ assert.equal(exportColumnFormatCSV(report,0,'constructor'),'');
+ assert.equal(exportColumnFormatCSV(profileCSV('datos\n2028-02-29\n',','),0,'date'),'');
+ assert.equal(exportCleanCSV(report,';'),original);
 });

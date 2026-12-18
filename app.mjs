@@ -1,7 +1,7 @@
-import {detectDelimiter,profileCSV,cleaningPreview,cellChangesPreview,exportCleanCSV,exportExclusionsCSV,exportFormat,columnProfile,columnFormatCheck,makeQualitySummary,previewPage} from './csv.mjs';
+import {detectDelimiter,profileCSV,cleaningPreview,cellChangesPreview,exportCleanCSV,exportExclusionsCSV,exportColumnFormatCSV,exportFormat,columnProfile,columnFormatCheck,makeQualitySummary,previewPage} from './csv.mjs';
 const e=id=>document.getElementById(id);
 const fake='pedido;producto;cantidad\r\nP-101;"Jabón, limón";3\r\nP-102;Vela;\r\nP-101;"Jabón, limón";3\r\nP-103;"Taza\nAzul";2\r\nP-104;Libreta;5;Extra\r\n';
-let raw='',name='',report=null,separator=',',revision=0;
+let raw='',name='',report=null,separator=',',revision=0,formatAudit=null;
 function make(tag,value){const el=document.createElement(tag);if(value!==undefined)el.textContent=value;return el;}
 function opts(){return{dropDuplicates:e('dupes').checked,dropMissing:e('missing').checked,trimValues:e('trim-values').checked};}
 function visibleValue(value){
@@ -32,9 +32,11 @@ function update(){
  }));
 }
 function renderColumn(){
- const input=e('column-number'),index=input.valueAsNumber-1;
+ const input=e('column-number'),index=input.valueAsNumber-1,kind=e('column-format').value;
  const profile=report&&columnProfile(report,index);
- const format=profile&&columnFormatCheck(report,index,e('column-format').value);
+ const format=profile&&columnFormatCheck(report,index,kind);
+ formatAudit=format?.mismatches?{report,index,kind}:null;
+ e('download-format').disabled=!formatAudit;
  const formatResult=e('format-result'),formatList=e('format-list');
  formatResult.hidden=!format;
  formatList.hidden=!format?.rows.length;
@@ -51,7 +53,7 @@ function renderColumn(){
  ];
  e('column-profile').replaceChildren(...metrics.map(([label,value])=>{const card=make('div');card.append(make('dt',label),make('dd',value));return card;}));
 }
-function clear(){report=null;e('report').hidden=e('output').hidden=true;e('error').hidden=true;}
+function clear(){report=null;formatAudit=null;e('download-format').disabled=true;e('report').hidden=e('output').hidden=true;e('error').hidden=true;}
 function fail(message){clear();e('error').textContent=message;e('error').hidden=false;e('status').textContent='No se pudo analizar la tabla.';}
 let pageIndex=0,activeSearch='';
 function renderPreview(){
@@ -92,6 +94,15 @@ e('file').addEventListener('change',async()=>{const f=e('file').files[0];if(!f)r
  try{const text=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());if(run!==revision)return;raw=text;name=f.name;render();}catch{if(run===revision)fail('No se pudo leer el archivo como UTF-8.');}
 });
 e('column-form').addEventListener('submit',event=>{event.preventDefault();renderColumn();});
+function invalidateFormatAudit(){
+ formatAudit=null;
+ e('download-format').disabled=true;
+ if(!e('format-result').hidden)e('format-result').textContent='Vuelve a revisar la columna para actualizar los resultados.';
+ e('format-list').replaceChildren();
+ e('format-list').hidden=true;
+}
+e('column-number').addEventListener('input',invalidateFormatAudit);
+e('column-format').addEventListener('change',invalidateFormatAudit);
 function choiceFormat(){return exportFormat(separator,e('export-delimiter').value);}
 function renderExportFormat(){e('download').textContent='Descargar copia '+choiceFormat().extension.toUpperCase();}
 e('export-delimiter').addEventListener('change',renderExportFormat);
@@ -114,4 +125,10 @@ e('download-exclusions').addEventListener('click',()=>{
  if(!report)return;
  const body=exportExclusionsCSV(report,opts());
  if(body)download(body,'text/csv;charset=utf-8','datos-a-punto-exclusiones.csv');
+});
+
+e('download-format').addEventListener('click',()=>{
+ if(!formatAudit||formatAudit.report!==report||e('column-number').valueAsNumber-1!==formatAudit.index||e('column-format').value!==formatAudit.kind)return;
+ const body=exportColumnFormatCSV(report,formatAudit.index,formatAudit.kind);
+ if(body)download(body,'text/csv;charset=utf-8','datos-a-punto-discrepancias.csv');
 });

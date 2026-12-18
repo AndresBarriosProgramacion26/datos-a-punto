@@ -250,6 +250,38 @@ with serve() as url, sync_playwright() as playwright:
         expect(search).to_be_focused()
         expect(page.locator("#table tbody tr")).to_have_count(1)
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    for width in (390, 1280):
+        page.reload()
+        page.set_viewport_size({"width": width, "height": 900})
+        payload = ("id;nombres-privados\n" + "\n".join("ID-"+str(i)+";reservado" for i in range(25))).encode()
+        page.locator("#file").set_input_files({"name":"privado.csv","mimeType":"text/csv","buffer":payload})
+        page.get_by_text("Diagnóstico por columna", exact=True).press("Enter")
+        audit = page.get_by_role("button", name="Descargar discrepancias CSV")
+        expect(audit).to_be_disabled()
+        format_picker = page.get_by_label("Formato esperado")
+        column = page.get_by_role("spinbutton",name="Número de columna")
+        column.fill("2")
+        format_picker.select_option("integer")
+        page.get_by_role("button",name="Revisar columna").press("Enter")
+        expect(page.locator("#format-list li")).to_have_count(20)
+        with page.expect_download() as file:
+            audit.press("Enter")
+        expect(audit).to_be_focused()
+        assert file.value.suggested_filename == "datos-a-punto-discrepancias.csv"
+        exported = file.value.path().read_text()
+        assert "reservado" not in exported and "privado" not in exported and "ID-" not in exported
+        report_rows = list(csv.reader(io.StringIO(exported)))
+        assert len(report_rows) == 26 and report_rows[-1] == ["25","26","2","Entero"]
+        format_picker.select_option("date")
+        expect(audit).to_be_disabled()
+        expect(page.locator("#format-result")).to_contain_text("Vuelve a revisar")
+        column.fill("1")
+        expect(audit).to_be_disabled()
+        page.get_by_role("button",name="Revisar columna").press("Enter")
+        expect(audit).to_be_enabled()
+        page.get_by_role("button",name="Cargar ejemplo ficticio").press("Enter")
+        expect(audit).to_be_disabled()
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     assert not errors, errors
     browser.close()
     print("Datos a Punto: vista y descarga coinciden; teclado, líneas y límites verificados")
