@@ -21,6 +21,6 @@ En Salida, la copia CSV mantiene el botón principal y el resumen JSON tiene un 
 
 **Lista descargable de exclusiones:** guarda un CSV de auditoría con todas las filas que no estarán en la copia (fila de datos, línea de origen y motivos). No incluye contenido, encabezados originales ni nombre del archivo. El filtro de la vista y el delimitador de la copia no la modifican.
 
-**Formato esperado en una columna:** revisa si los valores tienen forma de entero o número simple. Los vacíos y las filas con ancho incorrecto quedan fuera del chequeo. Se muestra el total de discrepancias y hasta 20 ubicaciones originales, sin mostrar el valor ni cambiar la copia o el resumen.
+**Formato esperado en una columna:** revisa si los valores tienen forma de entero, número simple o fecha ISO (AAAA-MM-DD). La fecha debe existir en el calendario, incluidos los años bisiestos; no convierte otros formatos ni interpreta horas. Los vacíos y las filas con ancho incorrecto quedan fuera del chequeo. Se muestra el total de discrepancias y hasta 20 ubicaciones originales, sin mostrar el valor ni cambiar la copia o el resumen.
 
 **Búsqueda en el diagnóstico:** escribe texto y pulsa Buscar para encontrar filas en cualquier columna. Se combina con los filtros de incidencias, no distingue mayúsculas y conserva los acentos. No cambia la copia ni los archivos de auditoría.

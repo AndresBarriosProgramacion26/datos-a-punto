@@ -21,3 +21,5 @@ Hitos: perfil por columna (tipos esperados definidos por quien importa), informe
 **Comprobación de formato local:** Diagnóstico por columna → índice y formato opcional → Revisar columna. Un anuncio resume valores revisados, vacíos omitidos y discrepancias. La lista muestra hasta 20 posiciones y líneas sin valores. Cambiar de archivo vuelve a «Sin comprobar» y no se modifica la exportación.
 
 **Búsqueda de filas:** un campo nativo con envío por botón o Enter filtra la vista con texto literal; combina con el estado, vuelve a la primera página y anuncia coincidencias o el estado vacío. Limpiar devuelve el foco al campo. No se guarda la consulta ni se usa al exportar.
+
+**Fechas ISO:** en Diagnóstico por columna, el selector permite revisar AAAA-MM-DD según el calendario gregoriano (años 0001–9999). Los vacíos y filas de ancho incorrecto quedan fuera, y la lista muestra solo posiciones originales. No convierte fechas, no guarda un perfil nuevo y no modifica exportaciones.

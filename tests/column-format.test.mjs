@@ -18,3 +18,16 @@ test('only twenty locations are retained; the count remains exact',()=>{
  assert.equal(columnFormatCheck(report,1,'number'),null);
  assert.equal(columnFormatCheck(report,0,'constructor'),null);
 });
+
+test('validates zero-padded calendar dates without changing the source or export',()=>{
+ const input=['id;fecha','1;2000-02-29','2;1900-02-29','3;2024-02-29','4;2026-04-31',
+  '5; 0001-01-01 ','6;0000-01-01','7;2026-1-01','8;2026-01-01T00:00:00Z',
+  '9;2026-13-01','10;2026-12-00','11;','12;2024-04-20;extra'].join('\n');
+ const report=profileCSV(input,';');
+ const before=exportCleanCSV(report,';');
+ assert.deepEqual(columnFormatCheck(report,1,'date'),{
+  checked:10,empty:1,mismatches:7,
+  rows:[2,4,6,7,8,9,10].map(position=>({position,line:position+1})),
+ });
+ assert.equal(exportCleanCSV(report,';'),before);
+});
