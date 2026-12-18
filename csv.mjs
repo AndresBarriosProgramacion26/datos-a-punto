@@ -146,9 +146,9 @@ const expectedFormats={
  number:value=>/^[+-]?\d+(?:[.,]\d+)?$/.test(value),
  date:isIsoDate,
 };
-export function columnFormatCheck(report,index,format){
+function scanColumnFormat(report,index,format,onMismatch){
  if(!Number.isInteger(index)||index<0||index>=report.headers.length||!Object.hasOwn(expectedFormats,format))return null;
- const matches=expectedFormats[format],rows=[];
+ const matches=expectedFormats[format];
  let checked=0,empty=0,mismatches=0;
  report.details.forEach((row,indexInTable)=>{
   if(row.wrong)return;
@@ -157,9 +157,29 @@ export function columnFormatCheck(report,index,format){
   checked++;
   if(matches(value))return;
   mismatches++;
-  if(rows.length<removalPreviewLimit)rows.push({position:indexInTable+1,line:row.line});
+  onMismatch(indexInTable+1,row.line);
  });
- return {checked,empty,mismatches,rows};
+ return {checked,empty,mismatches};
+}
+
+export function columnFormatCheck(report,index,format){
+ const rows=[];
+ const totals=scanColumnFormat(report,index,format,(position,line)=>{
+  if(rows.length<removalPreviewLimit)rows.push({position,line});
+ });
+ return totals?{...totals,rows}:null;
+}
+
+const formatLabels={integer:'Entero',number:'Número simple',date:'Fecha ISO (AAAA-MM-DD)'};
+export function exportColumnFormatCSV(report,index,format){
+ const parts=[],batch=[['Fila de datos','Línea original','Columna','Formato esperado']];
+ const results=scanColumnFormat(report,index,format,(position,line)=>{
+  batch.push([position,line,index+1,formatLabels[format]]);
+  if(batch.length===512)parts.push(toCSV(batch.splice(0),','));
+ });
+ if(!results?.mismatches)return '';
+ if(batch.length)parts.push(toCSV(batch,','));
+ return parts.join('');
 }
 
 export function makeQualitySummary(report,delimiter,options={}){
