@@ -43,9 +43,14 @@ function removalReasons(row,{dropDuplicates=false,dropMissing=false}={}){
  if(dropDuplicates&&!row.wrong&&row.duplicate)reasons.push('Duplicada');
  return reasons;
 }
-export function previewPage(report,status='',page=0){
- const matches=report.details.filter(r=>status==='issue'?r.wrong||r.incomplete||r.duplicate:
-  status==='width'?r.wrong:status==='missing'?r.incomplete:status==='duplicate'?r.duplicate:true);
+export function previewPage(report,status='',page=0,query=''){
+ const folded=value=>value.normalize('NFC').toLocaleLowerCase('es-CO');
+ const needle=folded(query.trim());
+ const matches=report.details.filter(r=>{
+  const isMatch=status==='issue'?r.wrong||r.incomplete||r.duplicate:
+   status==='width'?r.wrong:status==='missing'?r.incomplete:status==='duplicate'?r.duplicate:true;
+  return isMatch&&(!needle||r.cells.some(cell=>folded(cell).includes(needle)));
+ });
  const size=50,maxPage=Math.max(0,Math.ceil(matches.length/size)-1);
  const index=Math.max(0,Math.min(maxPage,Number.isInteger(page)?page:0));
  const start=index*size;
