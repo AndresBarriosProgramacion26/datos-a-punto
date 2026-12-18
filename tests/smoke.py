@@ -98,6 +98,15 @@ with serve() as url, sync_playwright() as playwright:
         page.get_by_role("button", name="Descargar copia CSV").press("Enter")
     cleaned = list(csv.reader(io.StringIO(event.value.path().read_text())))
     assert cleaned == [["'@id", " nombre "], ["1", "'=1"], ["2", "Valido"]]
+    audit_button = page.get_by_role("button", name="Descargar cambios de celdas CSV")
+    with page.expect_download() as event:
+        audit_button.press("Enter")
+    assert event.value.suggested_filename == "datos-a-punto-celdas-modificadas.csv"
+    audit = list(csv.reader(io.StringIO(event.value.path().read_text())))
+    assert audit == [["Fila de datos", "Línea original", "Columna", "Motivos"],
+                     ["Encabezado", "1", "1", "Protección de fórmula"],
+                     ["1", "2", "2", "Espacios exteriores; Protección de fórmula"]]
+    expect(audit_button).to_be_focused()
     trim.press("Space")
     expect(changes.nth(1)).not_to_contain_text("Espacios exteriores")
     wide = ",".join(["id"] * 13).encode() + b"\n" + b",".join([b"A"] * 12 + [b"001"]) + b"\n" + b",".join([b"B"] * 12 + [b"1"]) + b"\nmalformada\n"
