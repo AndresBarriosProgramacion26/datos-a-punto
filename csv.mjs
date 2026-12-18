@@ -79,29 +79,43 @@ export function cleanRows(report,options={}){
 }
 function safeCell(s){return /^[\u0000-\u0020]*[=+@-]/.test(s)||/^[\t\r\n]/.test(s)?"'"+s:s;}
 export const cellPreviewLimit=20;
+export const cellAuditLimit=50000;
 function exportCell(value,trim,protect=true){
  const clean=trim?value.trim():value;
  const final=protect?safeCell(clean):clean;
  return {final,trimmed:clean!==value,protected:final!==clean};
 }
-export function cellChangesPreview(report,options={}){
- let count=0;const entries=[];
- function inspect(cells,position,line,trim){
-  cells.forEach((before,index)=>{
+function* cellChanges(report, options) {
+ function* inspect(cells, position, line, trim) {
+  for (const [index,before] of cells.entries()) {
    const {final,trimmed,protected:escaped}=exportCell(before,trim);
-   if(final===before)return;
-   count++;
-   if(entries.length<cellPreviewLimit)entries.push({
+   if(final!==before)yield {
     position,line,column:index+1,header:report.headers[index],before,after:final,
     reasons:[trimmed&&'Espacios exteriores',escaped&&'Protección de fórmula'].filter(Boolean)
-   });
-  });
+   };
+  }
  }
- inspect(report.headers,0,1,false);
- report.details.forEach((row,index)=>{
-  if(!removalReasons(row,options).length)inspect(row.cells,index+1,row.line,options.trimValues===true);
- });
+ if(!report.details.some(row=>!removalReasons(row,options).length))return;
+ yield* inspect(report.headers,0,1,false);
+ for(const [index,row] of report.details.entries()){
+  if(!removalReasons(row,options).length)yield* inspect(row.cells,index+1,row.line,options.trimValues===true);
+ }
+}
+export function cellChangesPreview(report,options={}){
+ let count=0;const entries=[];
+ for(const entry of cellChanges(report,options)){
+  count++;
+  if(entries.length<cellPreviewLimit)entries.push(entry);
+ }
  return {count,entries};
+}
+export function exportCellChangesCSV(report,options={}){
+ const rows=[];
+ for(const {position,line,column,reasons} of cellChanges(report,options)){
+  if(rows.length>=cellAuditLimit)return '';
+  rows.push([position||'Encabezado',line,column,reasons.join('; ')]);
+ }
+ return rows.length?toCSV([['Fila de datos','Línea original','Columna','Motivos'],...rows],','):'';
 }
 export function exportCleanCSV(report,delimiter,options={}){
  const rows=cleanRows(report,options);
